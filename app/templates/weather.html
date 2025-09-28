@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Weather - Python Web App{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h3 class="mb-0">🌤️ Weather Information</h3>
+            </div>
+            <div class="card-body">
+                <form id="weatherForm" class="mb-4">
+                    <div class="input-group">
+                        <input type="text" id="cityInput" class="form-control" placeholder="Enter city name..." required>
+                        <button class="btn btn-primary" type="submit">Get Weather</button>
+                    </div>
+                </form>
+
+                <div id="loadingSpinner" class="text-center d-none">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Fetching weather data...</p>
+                </div>
+
+                <div id="weatherResult" class="d-none">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-md-8">
+                                    <h4 id="cityName" class="card-title"></h4>
+                                    <p id="weatherDescription" class="card-text text-muted"></p>
+                                    <div class="weather-details">
+                                        <p><strong>Temperature:</strong> <span id="temperature"></span>°C</p>
+                                        <p><strong>Feels like:</strong> <span id="feelsLike"></span>°C</p>
+                                        <p><strong>Humidity:</strong> <span id="humidity"></span>%</p>
+                                        <p><strong>Pressure:</strong> <span id="pressure"></span> hPa</p>
+                                        <p><strong>Wind Speed:</strong> <span id="windSpeed"></span> m/s</p>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 text-center">
+                                    <div id="weatherIcon" class="weather-icon">
+                                        <span style="font-size: 4rem;">🌤️</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="errorMessage" class="alert alert-danger d-none"></div>
+
+                <div class="mt-4">
+                    <h5>Try these cities:</h5>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-outline-primary btn-sm" onclick="searchWeather('London')">London</button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="searchWeather('New York')">New York</button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="searchWeather('Tokyo')">Tokyo</button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="searchWeather('Sydney')">Sydney</button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="searchWeather('Paris')">Paris</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4">
+            <div class="alert alert-info">
+                <h6><strong>Note:</strong></h6>
+                <p class="mb-0">This demo uses mock weather data. In a production environment, you would need to register for a free API key from <a href="https://openweathermap.org/api" target="_blank">OpenWeatherMap</a> and configure it in the application.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('weatherForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const city = document.getElementById('cityInput').value;
+    searchWeather(city);
+});
+
+async function searchWeather(city) {
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const weatherResult = document.getElementById('weatherResult');
+    const errorMessage = document.getElementById('errorMessage');
+    
+    // Hide previous results
+    weatherResult.classList.add('d-none');
+    errorMessage.classList.add('d-none');
+    loadingSpinner.classList.remove('d-none');
+    
+    // Update input field
+    document.getElementById('cityInput').value = city;
+    
+    try {
+        const response = await fetch(`/weather/api/${encodeURIComponent(city)}`);
+        const result = await response.json();
+        
+        loadingSpinner.classList.add('d-none');
+        
+        if (result.success) {
+            displayWeatherData(result.data);
+            weatherResult.classList.remove('d-none');
+        } else {
+            showError(result.error || 'Failed to fetch weather data');
+        }
+    } catch (error) {
+        loadingSpinner.classList.add('d-none');
+        showError('Network error: ' + error.message);
+    }
+}
+
+function displayWeatherData(data) {
+    document.getElementById('cityName').textContent = `${data.name}, ${data.sys.country}`;
+    document.getElementById('weatherDescription').textContent = data.weather[0].description;
+    document.getElementById('temperature').textContent = data.main.temp;
+    document.getElementById('feelsLike').textContent = data.main.feels_like;
+    document.getElementById('humidity').textContent = data.main.humidity;
+    document.getElementById('pressure').textContent = data.main.pressure;
+    document.getElementById('windSpeed').textContent = data.wind.speed;
+    
+    // Update weather icon based on weather condition
+    const weatherIcon = getWeatherIcon(data.weather[0].main);
+    document.getElementById('weatherIcon').innerHTML = `<span style="font-size: 4rem;">${weatherIcon}</span>`;
+}
+
+function getWeatherIcon(weatherCondition) {
+    const icons = {
+        'Clear': '☀️',
+        'Clouds': '☁️',
+        'Rain': '🌧️',
+        'Snow': '❄️',
+        'Thunderstorm': '⛈️',
+        'Drizzle': '🌦️',
+        'Mist': '🌫️',
+        'Fog': '🌫️'
+    };
+    return icons[weatherCondition] || '🌤️';
+}
+
+function showError(message) {
+    document.getElementById('errorMessage').textContent = message;
+    document.getElementById('errorMessage').classList.remove('d-none');
+}
+</script>
+{% endblock %}

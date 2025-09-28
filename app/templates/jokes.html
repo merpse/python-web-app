@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Jokes - Python Web App{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h3 class="mb-0">😂 Random Jokes</h3>
+            </div>
+            <div class="card-body text-center">
+                <p class="lead">Need a laugh? Click the button below for a random joke!</p>
+                
+                <button id="getJokeBtn" class="btn btn-success btn-lg mb-4" onclick="getRandomJoke()">
+                    Get Random Joke
+                </button>
+
+                <div id="loadingSpinner" class="d-none">
+                    <div class="spinner-border text-success" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Fetching a funny joke...</p>
+                </div>
+
+                <div id="jokeResult" class="d-none">
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <div id="jokeContent"></div>
+                            <hr>
+                            <small class="text-muted">
+                                Category: <span id="jokeCategory"></span>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="errorMessage" class="alert alert-danger d-none"></div>
+
+                <div class="mt-4">
+                    <p class="text-muted">
+                        <small>Jokes are fetched from external APIs and filtered to be family-friendly.</small>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Joke History -->
+        <div class="card shadow mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">🕒 Recent Jokes</h5>
+            </div>
+            <div class="card-body">
+                <div id="jokeHistory" class="d-none">
+                    <div id="jokeHistoryList"></div>
+                    <button class="btn btn-outline-secondary btn-sm mt-2" onclick="clearHistory()">
+                        Clear History
+                    </button>
+                </div>
+                <div id="noHistory" class="text-muted text-center">
+                    <p>No jokes yet. Get your first joke above!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let jokeHistory = [];
+
+async function getRandomJoke() {
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const jokeResult = document.getElementById('jokeResult');
+    const errorMessage = document.getElementById('errorMessage');
+    const getJokeBtn = document.getElementById('getJokeBtn');
+    
+    // Hide previous results and show loading
+    jokeResult.classList.add('d-none');
+    errorMessage.classList.add('d-none');
+    loadingSpinner.classList.remove('d-none');
+    getJokeBtn.disabled = true;
+    
+    try {
+        const response = await fetch('/api/joke');
+        const result = await response.json();
+        
+        loadingSpinner.classList.add('d-none');
+        getJokeBtn.disabled = false;
+        
+        if (result.success) {
+            displayJoke(result.data);
+            addToHistory(result.data);
+            jokeResult.classList.remove('d-none');
+        } else {
+            showError(result.error || 'Failed to fetch joke');
+        }
+    } catch (error) {
+        loadingSpinner.classList.add('d-none');
+        getJokeBtn.disabled = false;
+        showError('Network error: ' + error.message);
+    }
+}
+
+function displayJoke(joke) {
+    const jokeContent = document.getElementById('jokeContent');
+    const jokeCategory = document.getElementById('jokeCategory');
+    
+    if (joke.type === 'twopart') {
+        jokeContent.innerHTML = `
+            <h5 class="text-primary">${joke.setup}</h5>
+            <p class="lead">${joke.delivery}</p>
+        `;
+    } else {
+        jokeContent.innerHTML = `
+            <p class="lead">${joke.joke}</p>
+        `;
+    }
+    
+    jokeCategory.textContent = joke.category || 'General';
+}
+
+function addToHistory(joke) {
+    const jokeText = joke.type === 'twopart' 
+        ? `${joke.setup} ${joke.delivery}`
+        : joke.joke;
+    
+    jokeHistory.unshift({
+        text: jokeText,
+        category: joke.category || 'General',
+        timestamp: new Date()
+    });
+    
+    // Keep only last 5 jokes
+    jokeHistory = jokeHistory.slice(0, 5);
+    
+    updateHistoryDisplay();
+}
+
+function updateHistoryDisplay() {
+    const jokeHistoryDiv = document.getElementById('jokeHistory');
+    const jokeHistoryList = document.getElementById('jokeHistoryList');
+    const noHistory = document.getElementById('noHistory');
+    
+    if (jokeHistory.length > 0) {
+        jokeHistoryDiv.classList.remove('d-none');
+        noHistory.classList.add('d-none');
+        
+        jokeHistoryList.innerHTML = jokeHistory.map((joke, index) => `
+            <div class="border-bottom pb-2 mb-2">
+                <small class="text-muted">${joke.timestamp.toLocaleTimeString()}</small>
+                <p class="mb-1">${joke.text}</p>
+                <small class="badge bg-secondary">${joke.category}</small>
+            </div>
+        `).join('');
+    } else {
+        jokeHistoryDiv.classList.add('d-none');
+        noHistory.classList.remove('d-none');
+    }
+}
+
+function clearHistory() {
+    jokeHistory = [];
+    updateHistoryDisplay();
+}
+
+function showError(message) {
+    document.getElementById('errorMessage').textContent = message;
+    document.getElementById('errorMessage').classList.remove('d-none');
+}
+
+// Load a joke automatically when the page loads
+document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(getRandomJoke, 500);
+});
+</script>
+{% endblock %}

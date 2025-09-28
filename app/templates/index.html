@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Python Web App{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="jumbotron bg-primary text-white text-center py-5 rounded mb-4">
+            <h1 class="display-4">🐍 Python Web Application</h1>
+            <p class="lead">A sample Flask web application that demonstrates web development and API integration</p>
+            <hr class="my-4">
+            <p>This application showcases how to build web pages and make external API calls in Python</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body text-center">
+                        <div class="card-icon mb-3">
+                            <span style="font-size: 3rem;">🌤️</span>
+                        </div>
+                        <h5 class="card-title">Weather Information</h5>
+                        <p class="card-text">Get current weather information for any city around the world.</p>
+                        <a href="{{ url_for('weather_page') }}" class="btn btn-primary">Check Weather</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body text-center">
+                        <div class="card-icon mb-3">
+                            <span style="font-size: 3rem;">😂</span>
+                        </div>
+                        <h5 class="card-title">Random Jokes</h5>
+                        <p class="card-text">Brighten your day with random programming and general jokes.</p>
+                        <a href="{{ url_for('jokes_page') }}" class="btn btn-success">Get Jokes</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body text-center">
+                        <div class="card-icon mb-3">
+                            <span style="font-size: 3rem;">🐱</span>
+                        </div>
+                        <h5 class="card-title">Cat Facts</h5>
+                        <p class="card-text">Discover interesting and fun facts about our feline friends.</p>
+                        <a href="{{ url_for('cat_facts_page') }}" class="btn btn-warning">Learn Facts</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body text-center">
+                        <div class="card-icon mb-3">
+                            <span style="font-size: 3rem;">⚙️</span>
+                        </div>
+                        <h5 class="card-title">API Status</h5>
+                        <p class="card-text">Check the current status and health of the application.</p>
+                        <button onclick="checkAPIStatus()" class="btn btn-info">Check Status</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-5">
+            <h3>Features Demonstrated</h3>
+            <ul class="list-group">
+                <li class="list-group-item">
+                    <strong>Flask Web Framework:</strong> Building web routes and handling HTTP requests
+                </li>
+                <li class="list-group-item">
+                    <strong>API Integration:</strong> Making external API calls using the requests library
+                </li>
+                <li class="list-group-item">
+                    <strong>Template Rendering:</strong> Using Jinja2 templates for dynamic HTML generation
+                </li>
+                <li class="list-group-item">
+                    <strong>Error Handling:</strong> Graceful error handling and fallback responses
+                </li>
+                <li class="list-group-item">
+                    <strong>JSON API Endpoints:</strong> Creating RESTful API endpoints that return JSON
+                </li>
+                <li class="list-group-item">
+                    <strong>Static Files:</strong> Serving CSS and JavaScript files
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Status Modal -->
+<div class="modal fade" id="statusModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">API Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="statusModalBody">
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function checkAPIStatus() {
+    const modal = new bootstrap.Modal(document.getElementById('statusModal'));
+    const modalBody = document.getElementById('statusModalBody');
+    
+    modal.show();
+    
+    try {
+        const response = await fetch('/api/status');
+        const data = await response.json();
+        
+        modalBody.innerHTML = `
+            <div class="alert alert-success">
+                <h6><strong>Status:</strong> ${data.status}</h6>
+                <p><strong>Version:</strong> ${data.version}</p>
+                <p><strong>Timestamp:</strong> ${new Date(data.timestamp).toLocaleString()}</p>
+            </div>
+        `;
+    } catch (error) {
+        modalBody.innerHTML = `
+            <div class="alert alert-danger">
+                <h6>Error checking status</h6>
+                <p>${error.message}</p>
+            </div>
+        `;
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}Cat Facts - Python Web App{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card shadow">
+            <div class="card-header bg-warning text-dark">
+                <h3 class="mb-0">🐱 Amazing Cat Facts</h3>
+            </div>
+            <div class="card-body text-center">
+                <p class="lead">Discover fascinating facts about our feline friends!</p>
+                
+                <button id="getFactBtn" class="btn btn-warning btn-lg mb-4" onclick="getRandomFact()">
+                    Get Cat Fact
+                </button>
+
+                <div id="loadingSpinner" class="d-none">
+                    <div class="spinner-border text-warning" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Fetching an amazing cat fact...</p>
+                </div>
+
+                <div id="factResult" class="d-none">
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <div class="cat-icon mb-3">
+                                <span style="font-size: 3rem;">🐱</span>
+                            </div>
+                            <p id="factContent" class="lead"></p>
+                            <small class="text-muted">
+                                Fact length: <span id="factLength"></span> characters
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="errorMessage" class="alert alert-danger d-none"></div>
+            </div>
+        </div>
+
+        <!-- Fun Cat Stats -->
+        <div class="card shadow mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">📊 Your Cat Fact Session</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-4">
+                        <h3 id="factsRead" class="text-primary">0</h3>
+                        <p class="text-muted">Facts Read</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h3 id="totalCharacters" class="text-success">0</h3>
+                        <p class="text-muted">Total Characters</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h3 id="averageLength" class="text-info">0</h3>
+                        <p class="text-muted">Average Length</p>
+                    </div>
+                </div>
+                <button class="btn btn-outline-secondary btn-sm" onclick="resetStats()">
+                    Reset Stats
+                </button>
+            </div>
+        </div>
+
+        <!-- Recent Facts -->
+        <div class="card shadow mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">📚 Recent Facts</h5>
+            </div>
+            <div class="card-body">
+                <div id="recentFacts" class="d-none">
+                    <div id="recentFactsList"></div>
+                </div>
+                <div id="noFacts" class="text-muted text-center">
+                    <p>No facts yet. Get your first cat fact above!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let factStats = {
+    count: 0,
+    totalCharacters: 0,
+    facts: []
+};
+
+async function getRandomFact() {
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const factResult = document.getElementById('factResult');
+    const errorMessage = document.getElementById('errorMessage');
+    const getFactBtn = document.getElementById('getFactBtn');
+    
+    // Hide previous results and show loading
+    factResult.classList.add('d-none');
+    errorMessage.classList.add('d-none');
+    loadingSpinner.classList.remove('d-none');
+    getFactBtn.disabled = true;
+    
+    try {
+        const response = await fetch('/api/cat-fact');
+        const result = await response.json();
+        
+        loadingSpinner.classList.add('d-none');
+        getFactBtn.disabled = false;
+        
+        if (result.success) {
+            displayFact(result.data);
+            updateStats(result.data);
+            factResult.classList.remove('d-none');
+        } else {
+            showError(result.error || 'Failed to fetch cat fact');
+        }
+    } catch (error) {
+        loadingSpinner.classList.add('d-none');
+        getFactBtn.disabled = false;
+        showError('Network error: ' + error.message);
+    }
+}
+
+function displayFact(fact) {
+    document.getElementById('factContent').textContent = fact.fact;
+    document.getElementById('factLength').textContent = fact.length || fact.fact.length;
+}
+
+function updateStats(fact) {
+    factStats.count++;
+    const factLength = fact.length || fact.fact.length;
+    factStats.totalCharacters += factLength;
+    
+    factStats.facts.unshift({
+        text: fact.fact,
+        length: factLength,
+        timestamp: new Date()
+    });
+    
+    // Keep only last 3 facts
+    factStats.facts = factStats.facts.slice(0, 3);
+    
+    // Update display
+    document.getElementById('factsRead').textContent = factStats.count;
+    document.getElementById('totalCharacters').textContent = factStats.totalCharacters;
+    document.getElementById('averageLength').textContent = 
+        Math.round(factStats.totalCharacters / factStats.count);
+    
+    updateRecentFactsDisplay();
+}
+
+function updateRecentFactsDisplay() {
+    const recentFactsDiv = document.getElementById('recentFacts');
+    const recentFactsList = document.getElementById('recentFactsList');
+    const noFacts = document.getElementById('noFacts');
+    
+    if (factStats.facts.length > 0) {
+        recentFactsDiv.classList.remove('d-none');
+        noFacts.classList.add('d-none');
+        
+        recentFactsList.innerHTML = factStats.facts.map((fact, index) => `
+            <div class="border-bottom pb-2 mb-2">
+                <div class="d-flex justify-content-between align-items-start">
+                    <small class="text-muted">${fact.timestamp.toLocaleTimeString()}</small>
+                    <span class="badge bg-info">${fact.length} chars</span>
+                </div>
+                <p class="mb-0 mt-1">${fact.text}</p>
+            </div>
+        `).join('');
+    } else {
+        recentFactsDiv.classList.add('d-none');
+        noFacts.classList.remove('d-none');
+    }
+}
+
+function resetStats() {
+    factStats = {
+        count: 0,
+        totalCharacters: 0,
+        facts: []
+    };
+    
+    document.getElementById('factsRead').textContent = '0';
+    document.getElementById('totalCharacters').textContent = '0';
+    document.getElementById('averageLength').textContent = '0';
+    
+    updateRecentFactsDisplay();
+}
+
+function showError(message) {
+    document.getElementById('errorMessage').textContent = message;
+    document.getElementById('errorMessage').classList.remove('d-none');
+}
+
+// Load a fact automatically when the page loads
+document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(getRandomFact, 500);
+});
+</script>
+{% endblock %}
